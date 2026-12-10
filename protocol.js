@@ -14,12 +14,12 @@ const DIRECTORY = path.join(__dirname, 'protocol', String(VERSION));
 
 const COLLECTION_SAMPLES = {
     S_CARD_DATA: {
-        gameId: 17n, presetCount: 3, currentPreset: 1, collectionLevel: 5, collectionPoints: 234,
-        cards: [{ cardId: 301011, cardCount: 19 }, { cardId: 302014, cardCount: 20 }],
-        presets: [{ index: 7, presetCards: [{ cardId: 301011 }, { cardId: 302014 }] }],
-        collectionPointsRewards: [{ index: 11 }, { index: 13 }]
+        unk: 0, gameId: 17n, numPresets: 3, currentPreset: 1, collectionLevel: 5, collectionScore: 234,
+        name: 'Card',
+        cards: [{ id: 301011, num: 19 }, { id: 302014, num: 20 }],
+        presets: [{ preset: 7, equippedCards: [{ id: 301011 }, { id: 302014 }] }]
     },
-    S_REGISTER_CARD: { name: 'Card', cardId: 301011, count: 19, totalCollectionPoints: 234 }
+    S_REGISTER_CARD: { id: 301011, num: 19, collectionScore: 234 }
 };
 
 function compatible(name, installed, expected) {
