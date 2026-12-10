@@ -1,12 +1,12 @@
 {
     "name": "card-fusion",
     "description": "Guarded Random Fusion and explicit fragment registration for TERA Asura.",
-    "version": "1.5.1",
+    "version": "1.6.1",
     "keywords": ["network"],
     "disableAutoUpdate": true,
     "options": {
         "cliName": "Card Fusion",
-        "guiName": "Card Fusion",
+        "guiName": "Card Fusion Fixed",
         "reloadable": false
     },
     "dependencies": {
