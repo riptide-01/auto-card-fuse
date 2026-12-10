@@ -11,7 +11,8 @@ Enter commands in the Toolbox chat channel (`/8`).
 | `fuse 3` or `fuse` | Fuse rare cards |
 | `fuse collection` | Protect unfinished card types from fusion. Toggles on or off. |
 | `fusestop` | Stop fusion and cancel any pending restart |
-| `cardfusion register` | Register fragments up to 20 per card type |
+| `fuse register` | Register fragments up to 20 per card type |
+| `cardfusion register` | Register fragments up to 20 per card type (alias of `fuse register`) |
 | `cardfusion stop` | Stop the active card operation |
 
 ## How it works

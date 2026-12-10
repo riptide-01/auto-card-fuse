@@ -80,14 +80,14 @@ module.exports.NetworkMod = function CardFusion(mod) {
 
     if (!collectionError) {
         mod.hook('S_CARD_DATA', 1, INCOMING, ({ gameId, cards }) => {
-            if (gameId === game.me.gameId) collection = new Map(cards.map(({ cardId, cardCount }) => [cardId, cardCount]));
+            if (gameId === game.me.gameId) collection = new Map(cards.map(({ id, num }) => [id, num]));
         });
-        mod.hook('S_REGISTER_CARD', 1, INCOMING, ({ cardId, count }) => {
-            if (count < 0 || !collection) return;
-            collection.set(cardId, count);
+        mod.hook('S_REGISTER_CARD', 1, INCOMING, ({ id, num }) => {
+            if (!collection) return;
+            collection.set(id, num);
             const pending = registration?.pending;
-            if (pending?.id !== cardId) return;
-            if (count !== pending.count) return stopRegistration('The registered card count did not match the request. Registration stopped.');
+            if (pending?.id !== id) return;
+            if (num !== pending.count) return stopRegistration('The registered card count did not match the request. Registration stopped.');
             registration.pending = null;
             schedule(registerNext, REGISTER_DELAY);
         });
@@ -98,6 +98,16 @@ module.exports.NetworkMod = function CardFusion(mod) {
                 stopRegistration('Manual card use detected. Automatic registration stopped.');
             }
         });
+    }
+
+    function startRegistration() {
+        if (registerError) return message(`Registration is unavailable. ${registerError}`);
+        if (fusion?.busy || registration) return message('Another card operation is already running.');
+        if (!collection || !game.me.gameId || freeSlots() === null) {
+            return message('Wait for your character, collection, and inventory to load.');
+        }
+        registration = { stacks: inventory.bagOrPocketItems.filter(isCard).map(item => item.dbid), pending: null };
+        registerNext();
     }
 
     function leave() {
@@ -119,10 +129,11 @@ module.exports.NetworkMod = function CardFusion(mod) {
                 ? `Collection check is on. Fusion requires ${COLLECTION_LIMIT} registered copies per card type.`
                 : 'Collection check is off. Fusion can use fragments of unregistered cards.');
         }
+        if (args.length === 1 && choice.toLowerCase() === 'register') return startRegistration();
         const grade = Number(choice) - 1;
         const expectedLabel = label?.toLowerCase() === 'uncommong' ? 'uncommon' : label?.toLowerCase();
         if (args.length > 2 || !/^[1-3]$/.test(choice) || (label && expectedLabel !== RARITY_NAMES[grade])) {
-            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check.');
+            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse register to register fragments.');
         }
         if (fusionError) return message(`Fusion is unavailable. ${fusionError}`);
         if (registration) return message('Card registration is already running.');
@@ -132,15 +143,9 @@ module.exports.NetworkMod = function CardFusion(mod) {
         if (fusion) fusion.stop();
     });
     command.add('cardfusion', {
-        $default() { message('fuse 1 (common), fuse 2 (uncommon), fuse 3 (rare), fuse collection (toggle collection check), fusestop (stop fusion), cardfusion register (register fragments).'); },
+        $default() { message('fuse 1 (common), fuse 2 (uncommon), fuse 3 (rare), fuse collection (toggle collection check), fuse register (register fragments), fusestop (stop fusion).'); },
         register() {
-            if (registerError) return message(`Registration is unavailable. ${registerError}`);
-            if (fusion?.busy || registration) return message('Another card operation is already running.');
-            if (!collection || !game.me.gameId || freeSlots() === null) {
-                return message('Wait for your character, collection, and inventory to load.');
-            }
-            registration = { stacks: inventory.bagOrPocketItems.filter(isCard).map(item => item.dbid), pending: null };
-            registerNext();
+            startRegistration();
         },
         stop() {
             if (registration) stopRegistration('Card registration stopped.');
