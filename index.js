@@ -16,8 +16,8 @@ module.exports.NetworkMod = function CardFusion(mod) {
     const { inventory } = game;
     const settings = mod.settings || {};
     if (typeof settings.autoRegister !== 'boolean') settings.autoRegister = true;
+    if (typeof settings.checkCollection !== 'boolean') settings.checkCollection = true;
     let collection = null;
-    let checkCollection = true;
     let registration = null;
     let timer = null;
     let autoRegisterTimer = null;
@@ -139,17 +139,16 @@ module.exports.NetworkMod = function CardFusion(mod) {
         stopRegistration();
         if (fusion) fusion.dispose();
         collection = null;
-        checkCollection = true;
     }
 
     function showUi() {
         const status = fusion?.busy ? 'Fusion running' : (registration ? 'Registering fragments' : 'Idle');
-        const checkColor = checkCollection ? '#4de19c' : '#fe6f5e';
+        const checkColor = settings.checkCollection ? '#4de19c' : '#fe6f5e';
         const autoRegisterColor = settings.autoRegister ? '#4de19c' : '#fe6f5e';
         const items = [
             { text: '<font color="#cccccc" size="+22">Card Fusion</font><br>' },
             { text: `<font color="#cccccc" size="+18">Status:</font> <font color="#5da8ce" size="+18">${status}</font><br>` },
-            { text: `<font color="#cccccc" size="+18">Collection check:</font> <font color="${checkColor}" size="+18">${checkCollection ? 'ON' : 'OFF'}</font><br>` },
+            { text: `<font color="#cccccc" size="+18">Collection check:</font> <font color="${checkColor}" size="+18">${settings.checkCollection ? 'ON' : 'OFF'}</font><br>` },
             { text: `<font color="#cccccc" size="+18">Auto register:</font> <font color="${autoRegisterColor}" size="+18">${settings.autoRegister ? 'ON' : 'OFF'}</font><br>` },
             { text: `<font color="#cccccc" size="+16">Collection data: ${collection ? 'loaded' : 'not loaded'}</font><br>` }
         ];
@@ -168,7 +167,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
             { text: '&nbsp;&nbsp;&nbsp;' },
             { text: '<font color="#fe6f5e" size="+20">[Stop]</font>', command: 'fuse stop' },
             { text: '<br><br>' },
-            { text: `<font color="${checkColor}" size="+20">[Collection check: ${checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuse ui' },
+            { text: `<font color="${checkColor}" size="+20">[Collection check: ${settings.checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuse ui' },
             { text: '&nbsp;&nbsp;&nbsp;' },
             { text: `<font color="${autoRegisterColor}" size="+20">[Auto register: ${settings.autoRegister ? 'ON' : 'OFF'}]</font>`, command: 'fuse autoregister; fuse ui' },
             { text: '&nbsp;&nbsp;&nbsp;' },
@@ -210,8 +209,9 @@ module.exports.NetworkMod = function CardFusion(mod) {
             const error = fusionError || collectionError;
             if (error) return message(`Collection check is unavailable. ${error}`);
             if (fusion.busy) return message('Use fuse stop before changing the collection check.');
-            checkCollection = !checkCollection;
-            return message(checkCollection
+            settings.checkCollection = !settings.checkCollection;
+            if (typeof mod.saveSettings === 'function') mod.saveSettings();
+            return message(settings.checkCollection
                 ? `Collection check is on. Fusion requires ${COLLECTION_LIMIT} registered copies per card type.`
                 : 'Collection check is off. Fusion can use fragments of unregistered cards.');
         }
@@ -233,7 +233,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
         }
         if (fusionError) return message(`Fusion is unavailable. ${fusionError}`);
         if (registration) return message('Card registration is already running.');
-        fusion.start(grade, checkCollection);
+        fusion.start(grade, settings.checkCollection);
     });
 
     this.destructor = () => {

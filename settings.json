@@ -1,6 +1,7 @@
 {
     "version": 1,
     "data": {
-        "autoRegister": true
+        "autoRegister": true,
+        "checkCollection": true
     }
 }

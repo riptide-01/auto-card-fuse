@@ -1,7 +1,8 @@
 "use strict";
 
 const DefaultSettings = {
-    autoRegister: true
+    autoRegister: true,
+    checkCollection: true
 };
 
 module.exports = function MigrateSettings(from_ver, to_ver, settings) {
