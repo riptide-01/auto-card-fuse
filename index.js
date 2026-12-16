@@ -139,11 +139,11 @@ module.exports.NetworkMod = function CardFusion(mod) {
             { text: '<br><br><font color="#cccccc" size="+20">Actions:</font><br>' },
             { text: '<font color="#5da8ce" size="+20">[Register fragments]</font>', command: 'fuse register' },
             { text: '&nbsp;&nbsp;&nbsp;' },
-            { text: '<font color="#fe6f5e" size="+20">[Stop]</font>', command: 'fusestop' },
+            { text: '<font color="#fe6f5e" size="+20">[Stop]</font>', command: 'fuse stop' },
             { text: '<br><br>' },
-            { text: `<font color="${checkColor}" size="+20">[Collection check: ${checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuseui' },
+            { text: `<font color="${checkColor}" size="+20">[Collection check: ${checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuse ui' },
             { text: '&nbsp;&nbsp;&nbsp;' },
-            { text: '<font color="#9966cc" size="+20">[Refresh]</font>', command: 'fuseui' }
+            { text: '<font color="#9966cc" size="+20">[Refresh]</font>', command: 'fuse ui' }
         );
 
         let body = '';
@@ -158,7 +158,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
         mod.send('S_ANNOUNCE_UPDATE_NOTIFICATION', 1, { id: 0, title: '<font>Card Fusion</font>', body });
     }
 
-    const ownCommands = new Set(['fuse', 'fusestop', 'fuseui', 'cardfusion']);
+    const ownCommands = new Set(['fuse']);
     mod.hook('C_CONFIRM_UPDATE_NOTIFICATION', 'raw', { order: 100010 }, () => false);
     mod.hook('C_ADMIN', 1, { order: 100010, filter: { fake: false, silenced: false, modified: null } }, event => {
         const parts = event.command.split(';').map(cmd => cmd.trim()).filter(Boolean);
@@ -180,38 +180,26 @@ module.exports.NetworkMod = function CardFusion(mod) {
         if (args.length === 1 && choice.toLowerCase() === 'collection') {
             const error = fusionError || collectionError;
             if (error) return message(`Collection check is unavailable. ${error}`);
-            if (fusion.busy) return message('Use fusestop before changing the collection check.');
+            if (fusion.busy) return message('Use fuse stop before changing the collection check.');
             checkCollection = !checkCollection;
             return message(checkCollection
                 ? `Collection check is on. Fusion requires ${COLLECTION_LIMIT} registered copies per card type.`
                 : 'Collection check is off. Fusion can use fragments of unregistered cards.');
         }
         if (args.length === 1 && choice.toLowerCase() === 'register') return startRegistration();
+        if (args.length === 1 && choice.toLowerCase() === 'stop') {
+            if (registration) return stopRegistration('Card registration stopped.');
+            if (fusion) fusion.stop();
+            return;
+        }
         const grade = Number(choice) - 1;
         const expectedLabel = label?.toLowerCase() === 'uncommong' ? 'uncommon' : label?.toLowerCase();
         if (args.length > 2 || !/^[1-3]$/.test(choice) || (label && expectedLabel !== RARITY_NAMES[grade])) {
-            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse register to register fragments.');
+            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse register to register fragments. Use fuse stop to stop the active operation. Use fuse ui to open the UI.');
         }
         if (fusionError) return message(`Fusion is unavailable. ${fusionError}`);
         if (registration) return message('Card registration is already running.');
         fusion.start(grade, checkCollection);
-    });
-    command.add('fusestop', () => {
-        if (fusion) fusion.stop();
-    });
-    command.add('fuseui', showUi);
-    command.add('cardfusion', {
-        $default() { message('fuse 1 (common), fuse 2 (uncommon), fuse 3 (rare), fuse collection (toggle collection check), fuse register (register fragments), fusestop (stop fusion), fuseui (open the UI).'); },
-        ui() {
-            showUi();
-        },
-        register() {
-            startRegistration();
-        },
-        stop() {
-            if (registration) stopRegistration('Card registration stopped.');
-            else if (fusion) fusion.stop();
-        }
     });
 
     this.destructor = () => {

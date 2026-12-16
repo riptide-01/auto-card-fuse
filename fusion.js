@@ -316,7 +316,7 @@ module.exports = function createFusion(mod, getCollection, freeSlots, isCard, co
             if (run) {
                 return message(run.cancelled || run.phase === 'closing'
                     ? 'Waiting for the previous contract to finish.'
-                    : 'Fusion is already running. Use fusestop to stop it.');
+                    : 'Fusion is already running. Use fuse stop to stop it.');
             }
             if (manualWindow !== null) return message('Close the Random Fusion window first.');
             const criteria = { grade, checkCollection };

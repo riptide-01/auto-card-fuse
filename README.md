@@ -10,16 +10,13 @@ Enter commands in the Toolbox chat channel (`/8`).
 | `fuse 2` | Fuse uncommon cards |
 | `fuse 3` or `fuse` | Fuse rare cards |
 | `fuse collection` | Protect unfinished card types from fusion. Toggles on or off. |
-| `fusestop` | Stop fusion and cancel any pending restart |
 | `fuse register` | Register fragments up to 20 per card type |
-| `fuseui` or `fuse ui` | Open the Card Fusion UI with buttons for all commands |
-| `cardfusion register` | Register fragments up to 20 per card type (alias of `fuse register`) |
-| `cardfusion stop` | Stop the active card operation |
-| `cardfusion ui` | Open the Card Fusion UI |
+| `fuse stop` | Stop the active card operation (registration or fusion) |
+| `fuse ui` | Open the Card Fusion UI with buttons for all commands |
 
 ## UI
 
-Run `fuseui` (or `fuse ui`) to open an in-game panel similar to the Proxy Menu. The panel shows the current state and collection check setting, and has clickable buttons for Common (`fuse 1`), Uncommon (`fuse 2`), Rare (`fuse 3`), Register fragments (`fuse register`), Stop (`fusestop`), Collection check toggle (`fuse collection`) and Refresh.
+Run `fuse ui` to open an in-game panel similar to the Proxy Menu. The panel shows the current state and collection check setting, and has clickable buttons for Common (`fuse 1`), Uncommon (`fuse 2`), Rare (`fuse 3`), Register fragments (`fuse register`), Stop (`fuse stop`), Collection check toggle (`fuse collection`) and Refresh.
 
 ## How it works
 
