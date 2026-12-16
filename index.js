@@ -14,7 +14,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
     game.initialize('inventory');
     const { inventory } = game;
     let collection = null;
-    let checkCollection = false;
+    let checkCollection = true;
     let registration = null;
     let timer = null;
 
@@ -114,7 +114,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
         stopRegistration();
         if (fusion) fusion.dispose();
         collection = null;
-        checkCollection = false;
+        checkCollection = true;
     }
 
     game.on('leave_game', leave);
