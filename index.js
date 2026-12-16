@@ -204,7 +204,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
     game.on('leave_game', leave);
     command.add('fuse', (...args) => {
         const [choice = '3', label] = args;
-        if (args.length === 1 && choice.toLowerCase() === 'ui') return showUi();
+        if (args.length === 0 || (args.length === 1 && choice.toLowerCase() === 'ui')) return showUi();
         if (args.length === 1 && choice.toLowerCase() === 'collection') {
             const error = fusionError || collectionError;
             if (error) return message(`Collection check is unavailable. ${error}`);
@@ -229,7 +229,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
         const grade = Number(choice) - 1;
         const expectedLabel = label?.toLowerCase() === 'uncommong' ? 'uncommon' : label?.toLowerCase();
         if (args.length > 2 || !/^[1-3]$/.test(choice) || (label && expectedLabel !== RARITY_NAMES[grade])) {
-            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse autoregister to toggle automatic fragment registration. Use fuse register to register fragments. Use fuse stop to stop the active operation. Use fuse ui to open the UI.');
+            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse autoregister to toggle automatic fragment registration. Use fuse register to register fragments. Use fuse stop to stop the active operation. Use fuse to open the UI.');
         }
         if (fusionError) return message(`Fusion is unavailable. ${fusionError}`);
         if (registration) return message('Card registration is already running.');
