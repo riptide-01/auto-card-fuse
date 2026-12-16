@@ -3,7 +3,7 @@
     "description": "Guarded Random Fusion and explicit fragment registration for TERA Asura.",
     "version": "1.7.0",
     "keywords": ["network"],
-    "disableAutoUpdate": true,
+    "disableAutoUpdate": false,
     "options": {
         "cliName": "Card Fusion",
         "guiName": "Card Fusion Fixed",
@@ -12,6 +12,7 @@
         "settingsFile": "settings.json",
         "settingsMigrator": "settings_migrator.js"
     },
+    "servers": ["https://raw.githubusercontent.com/riptide-01/auto-card-fuse/main/"],
     "dependencies": {
         "command": "https://raw.githubusercontent.com/tera-private-toolbox/command/master/module.json",
         "tera-game-state": "https://raw.githubusercontent.com/tera-private-toolbox/tera-game-state/master/module.json"
