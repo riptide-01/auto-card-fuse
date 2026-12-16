@@ -1,13 +1,16 @@
 {
     "name": "card-fusion",
     "description": "Guarded Random Fusion and explicit fragment registration for TERA Asura.",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "keywords": ["network"],
     "disableAutoUpdate": true,
     "options": {
         "cliName": "Card Fusion",
         "guiName": "Card Fusion Fixed",
-        "reloadable": false
+        "reloadable": false,
+        "settingsVersion": 1,
+        "settingsFile": "settings.json",
+        "settingsMigrator": "settings_migrator.js"
     },
     "dependencies": {
         "command": "https://raw.githubusercontent.com/tera-private-toolbox/command/master/module.json",

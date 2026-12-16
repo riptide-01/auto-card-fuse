@@ -14,12 +14,13 @@ const TIMEOUT = 4000;
 const INCOMING = { filter: { incoming: true } };
 const OUTGOING = { order: 100, filter: { incoming: false } };
 
-module.exports = function createFusion(mod, getCollection, freeSlots, isCard, collectionLimit, message) {
+module.exports = function createFusion(mod, getCollection, freeSlots, isCard, collectionLimit, message, onEnd = () => {}) {
     const { dispatch, game } = mod;
     const { inventory } = game;
     let run = null;
     let manualWindow = null;
     let timer = null;
+    let disposing = false;
     let requestId = (randomBytes(4).readUInt32LE(0) >>> 1) || 1;
     let revision = 0;
 
@@ -36,9 +37,11 @@ module.exports = function createFusion(mod, getCollection, freeSlots, isCard, co
         }, TIMEOUT);
     }
 
-    function finish() {
+    function finish(triggerEnd = true) {
         cancelTimer();
+        const wasRunning = run !== null;
         run = null;
+        if (triggerEnd && wasRunning && !disposing && manualWindow === null) onEnd();
     }
 
     function send(name, event) {
@@ -264,7 +267,7 @@ module.exports = function createFusion(mod, getCollection, freeSlots, isCard, co
         if (type !== CONTRACT_TYPE || !run) return;
         if (run.phase === 'open') {
             // The reply has no client request ID. A manual open makes ownership ambiguous.
-            finish();
+            finish(false);
             message('Random Fusion was opened manually.');
         } else {
             stop('Random Fusion was opened manually.');
@@ -334,7 +337,9 @@ module.exports = function createFusion(mod, getCollection, freeSlots, isCard, co
             if (run && run.contractId !== null && run.phase !== 'closing') {
                 send('C_CANCEL_CONTRACT', { type: CONTRACT_TYPE, id: run.contractId | 0 });
             }
+            disposing = true;
             finish();
+            disposing = false;
             manualWindow = null;
         },
         destroy() {

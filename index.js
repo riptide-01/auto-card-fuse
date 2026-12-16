@@ -4,6 +4,7 @@ const createFusion = require('./fusion');
 const COLLECTION_LIMIT = 20;
 const TIMEOUT = 4000;
 const REGISTER_DELAY = 100;
+const AUTO_REGISTER_DELAY = 150;
 const RARITY_NAMES = ['common', 'uncommon', 'rare'];
 const INCOMING = { filter: { incoming: true } };
 const OUTGOING = { order: 100, filter: { incoming: false } };
@@ -13,10 +14,13 @@ module.exports.NetworkMod = function CardFusion(mod) {
     const unavailable = configure(dispatch);
     game.initialize('inventory');
     const { inventory } = game;
+    const settings = mod.settings || {};
+    if (typeof settings.autoRegister !== 'boolean') settings.autoRegister = true;
     let collection = null;
     let checkCollection = true;
     let registration = null;
     let timer = null;
+    let autoRegisterTimer = null;
 
     function message(text) {
         command.message(text);
@@ -35,6 +39,11 @@ module.exports.NetworkMod = function CardFusion(mod) {
         timer = null;
         registration = null;
         if (text) message(text);
+    }
+
+    function cancelAutoRegister() {
+        if (autoRegisterTimer !== null) mod.clearTimeout(autoRegisterTimer);
+        autoRegisterTimer = null;
     }
 
     function freeSlots() {
@@ -76,7 +85,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
     const collectionError = unavailable.protocol || unavailable.collection;
     const fusionError = unavailable.protocol || unavailable.fusion;
     const registerError = collectionError || unavailable.register;
-    const fusion = !fusionError && createFusion(mod, () => collection, freeSlots, isCard, COLLECTION_LIMIT, message);
+    const fusion = !fusionError && createFusion(mod, () => collection, freeSlots, isCard, COLLECTION_LIMIT, message, onFusionEnd);
 
     if (!collectionError) {
         mod.hook('S_CARD_DATA', 1, INCOMING, ({ gameId, cards }) => {
@@ -100,17 +109,33 @@ module.exports.NetworkMod = function CardFusion(mod) {
         });
     }
 
-    function startRegistration() {
-        if (registerError) return message(`Registration is unavailable. ${registerError}`);
-        if (fusion?.busy || registration) return message('Another card operation is already running.');
+    function startRegistration(auto = false) {
+        if (registerError) return auto ? undefined : message(`Registration is unavailable. ${registerError}`);
+        if (fusion?.busy || registration) return auto ? undefined : message('Another card operation is already running.');
         if (!collection || !game.me.gameId || freeSlots() === null) {
-            return message('Wait for your character, collection, and inventory to load.');
+            return auto ? undefined : message('Wait for your character, collection, and inventory to load.');
         }
-        registration = { stacks: inventory.bagOrPocketItems.filter(isCard).map(item => item.dbid), pending: null };
+        const stacks = inventory.bagOrPocketItems
+            .filter(item => isCard(item) && item.container === 0 &&
+                (collection.get(item.id) ?? 0) < COLLECTION_LIMIT)
+            .map(item => item.dbid);
+        if (auto && stacks.length === 0) return;
+        registration = { stacks, pending: null };
         registerNext();
     }
 
+    function onFusionEnd() {
+        if (!settings.autoRegister) return;
+        cancelAutoRegister();
+        autoRegisterTimer = mod.setTimeout(() => {
+            autoRegisterTimer = null;
+            if (!settings.autoRegister || registration || fusion?.busy) return;
+            startRegistration(true);
+        }, AUTO_REGISTER_DELAY);
+    }
+
     function leave() {
+        cancelAutoRegister();
         stopRegistration();
         if (fusion) fusion.dispose();
         collection = null;
@@ -120,10 +145,12 @@ module.exports.NetworkMod = function CardFusion(mod) {
     function showUi() {
         const status = fusion?.busy ? 'Fusion running' : (registration ? 'Registering fragments' : 'Idle');
         const checkColor = checkCollection ? '#4de19c' : '#fe6f5e';
+        const autoRegisterColor = settings.autoRegister ? '#4de19c' : '#fe6f5e';
         const items = [
             { text: '<font color="#cccccc" size="+22">Card Fusion</font><br>' },
             { text: `<font color="#cccccc" size="+18">Status:</font> <font color="#5da8ce" size="+18">${status}</font><br>` },
             { text: `<font color="#cccccc" size="+18">Collection check:</font> <font color="${checkColor}" size="+18">${checkCollection ? 'ON' : 'OFF'}</font><br>` },
+            { text: `<font color="#cccccc" size="+18">Auto register:</font> <font color="${autoRegisterColor}" size="+18">${settings.autoRegister ? 'ON' : 'OFF'}</font><br>` },
             { text: `<font color="#cccccc" size="+16">Collection data: ${collection ? 'loaded' : 'not loaded'}</font><br>` }
         ];
         if (fusionError) items.push({ text: `<font color="#fe6f5e" size="+16">Fusion unavailable: ${fusionError}</font><br>` });
@@ -142,6 +169,8 @@ module.exports.NetworkMod = function CardFusion(mod) {
             { text: '<font color="#fe6f5e" size="+20">[Stop]</font>', command: 'fuse stop' },
             { text: '<br><br>' },
             { text: `<font color="${checkColor}" size="+20">[Collection check: ${checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuse ui' },
+            { text: '&nbsp;&nbsp;&nbsp;' },
+            { text: `<font color="${autoRegisterColor}" size="+20">[Auto register: ${settings.autoRegister ? 'ON' : 'OFF'}]</font>`, command: 'fuse autoregister; fuse ui' },
             { text: '&nbsp;&nbsp;&nbsp;' },
             { text: '<font color="#9966cc" size="+20">[Refresh]</font>', command: 'fuse ui' }
         );
@@ -187,6 +216,11 @@ module.exports.NetworkMod = function CardFusion(mod) {
                 : 'Collection check is off. Fusion can use fragments of unregistered cards.');
         }
         if (args.length === 1 && choice.toLowerCase() === 'register') return startRegistration();
+        if (args.length === 1 && choice.toLowerCase() === 'autoregister') {
+            settings.autoRegister = !settings.autoRegister;
+            if (typeof mod.saveSettings === 'function') mod.saveSettings();
+            return message(`Automatic fragment registration after fusion: ${settings.autoRegister ? 'on' : 'off'}.`);
+        }
         if (args.length === 1 && choice.toLowerCase() === 'stop') {
             if (registration) return stopRegistration('Card registration stopped.');
             if (fusion) fusion.stop();
@@ -195,7 +229,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
         const grade = Number(choice) - 1;
         const expectedLabel = label?.toLowerCase() === 'uncommong' ? 'uncommon' : label?.toLowerCase();
         if (args.length > 2 || !/^[1-3]$/.test(choice) || (label && expectedLabel !== RARITY_NAMES[grade])) {
-            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse register to register fragments. Use fuse stop to stop the active operation. Use fuse ui to open the UI.');
+            return message('Use fuse 1 for common, fuse 2 for uncommon, or fuse 3 for rare. Use fuse collection to toggle the collection check. Use fuse autoregister to toggle automatic fragment registration. Use fuse register to register fragments. Use fuse stop to stop the active operation. Use fuse ui to open the UI.');
         }
         if (fusionError) return message(`Fusion is unavailable. ${fusionError}`);
         if (registration) return message('Card registration is already running.');
@@ -203,6 +237,7 @@ module.exports.NetworkMod = function CardFusion(mod) {
     });
 
     this.destructor = () => {
+        cancelAutoRegister();
         stopRegistration();
         if (fusion) fusion.destroy();
         collection = null;
