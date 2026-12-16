@@ -117,9 +117,66 @@ module.exports.NetworkMod = function CardFusion(mod) {
         checkCollection = true;
     }
 
+    function showUi() {
+        const status = fusion?.busy ? 'Fusion running' : (registration ? 'Registering fragments' : 'Idle');
+        const checkColor = checkCollection ? '#4de19c' : '#fe6f5e';
+        const items = [
+            { text: '<font color="#cccccc" size="+22">Card Fusion</font><br>' },
+            { text: `<font color="#cccccc" size="+18">Status:</font> <font color="#5da8ce" size="+18">${status}</font><br>` },
+            { text: `<font color="#cccccc" size="+18">Collection check:</font> <font color="${checkColor}" size="+18">${checkCollection ? 'ON' : 'OFF'}</font><br>` },
+            { text: `<font color="#cccccc" size="+16">Collection data: ${collection ? 'loaded' : 'not loaded'}</font><br>` }
+        ];
+        if (fusionError) items.push({ text: `<font color="#fe6f5e" size="+16">Fusion unavailable: ${fusionError}</font><br>` });
+        if (registerError) items.push({ text: `<font color="#fe6f5e" size="+16">Registration unavailable: ${registerError}</font><br>` });
+        if (collectionError) items.push({ text: `<font color="#fe6f5e" size="+16">Collection check unavailable: ${collectionError}</font><br>` });
+        items.push(
+            { text: '<br><font color="#cccccc" size="+20">Fuse cards:</font><br>' },
+            { text: '<font color="#4de19c" size="+20">[Common]</font>', command: 'fuse 1' },
+            { text: '&nbsp;&nbsp;&nbsp;' },
+            { text: '<font color="#4de19c" size="+20">[Uncommon]</font>', command: 'fuse 2' },
+            { text: '&nbsp;&nbsp;&nbsp;' },
+            { text: '<font color="#4de19c" size="+20">[Rare]</font>', command: 'fuse 3' },
+            { text: '<br><br><font color="#cccccc" size="+20">Actions:</font><br>' },
+            { text: '<font color="#5da8ce" size="+20">[Register fragments]</font>', command: 'fuse register' },
+            { text: '&nbsp;&nbsp;&nbsp;' },
+            { text: '<font color="#fe6f5e" size="+20">[Stop]</font>', command: 'fusestop' },
+            { text: '<br><br>' },
+            { text: `<font color="${checkColor}" size="+20">[Collection check: ${checkCollection ? 'ON' : 'OFF'}]</font>`, command: 'fuse collection; fuseui' },
+            { text: '&nbsp;&nbsp;&nbsp;' },
+            { text: '<font color="#9966cc" size="+20">[Refresh]</font>', command: 'fuseui' }
+        );
+
+        let body = '';
+        for (const item of items) {
+            if (body.length >= 20000) {
+                body += 'Gui data limit exceeded, some values may be missing.';
+                break;
+            }
+            if (item.command) body += `<a href="admincommand:/@${item.command};">${item.text}</a>`;
+            else body += item.text;
+        }
+        mod.send('S_ANNOUNCE_UPDATE_NOTIFICATION', 1, { id: 0, title: '<font>Card Fusion</font>', body });
+    }
+
+    const ownCommands = new Set(['fuse', 'fusestop', 'fuseui', 'cardfusion']);
+    mod.hook('C_CONFIRM_UPDATE_NOTIFICATION', 'raw', { order: 100010 }, () => false);
+    mod.hook('C_ADMIN', 1, { order: 100010, filter: { fake: false, silenced: false, modified: null } }, event => {
+        const parts = event.command.split(';').map(cmd => cmd.trim()).filter(Boolean);
+        if (parts.length === 0 || !parts.every(cmd => ownCommands.has(cmd.split(/\s+/)[0].toLowerCase()))) return;
+        for (const cmd of parts) {
+            try {
+                command.exec(cmd);
+            } catch (error) {
+                mod.error ? mod.error(error) : console.error(error);
+            }
+        }
+        return false;
+    });
+
     game.on('leave_game', leave);
     command.add('fuse', (...args) => {
         const [choice = '3', label] = args;
+        if (args.length === 1 && choice.toLowerCase() === 'ui') return showUi();
         if (args.length === 1 && choice.toLowerCase() === 'collection') {
             const error = fusionError || collectionError;
             if (error) return message(`Collection check is unavailable. ${error}`);
@@ -142,8 +199,12 @@ module.exports.NetworkMod = function CardFusion(mod) {
     command.add('fusestop', () => {
         if (fusion) fusion.stop();
     });
+    command.add('fuseui', showUi);
     command.add('cardfusion', {
-        $default() { message('fuse 1 (common), fuse 2 (uncommon), fuse 3 (rare), fuse collection (toggle collection check), fuse register (register fragments), fusestop (stop fusion).'); },
+        $default() { message('fuse 1 (common), fuse 2 (uncommon), fuse 3 (rare), fuse collection (toggle collection check), fuse register (register fragments), fusestop (stop fusion), fuseui (open the UI).'); },
+        ui() {
+            showUi();
+        },
         register() {
             startRegistration();
         },
